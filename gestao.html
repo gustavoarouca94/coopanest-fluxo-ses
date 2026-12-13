@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#00823e">
+<title>COOPANEST-PE — Fluxo SES · Gestão</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+<style>
+.login-wrap{max-width:400px;margin:48px auto;padding:0 16px}
+.login-wrap h1{font-family:var(--serif);font-weight:400;color:var(--verde);font-size:26px;margin-bottom:4px}
+.btn-novo{background:#fff;color:var(--verde);border:none;padding:7px 14px;border-radius:8px;font-weight:700;font-size:13px;min-height:36px;white-space:nowrap}
+.btn-novo:hover{filter:brightness(.95)}
+
+/* ── seletores ── */
+.barra{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.barra .rotulo{font-size:12px;font-weight:700;color:var(--texto-2)}
+.resumo-linha{font-size:12.5px;color:var(--cinza-4);margin:-4px 0 14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* ── linha do tempo ── */
+.unid-card .card-hdr h3 small{font-weight:400;color:var(--cinza-4);font-size:12px;margin-left:6px}
+.tl-linha{display:grid;grid-template-columns:210px 1fr;gap:14px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--cinza-1)}
+.tl-linha:last-child{border-bottom:none}
+.tl-nome{cursor:pointer}
+.tl-nome b{font-size:13.5px;display:block}
+.tl-nome .muted{font-size:12px}
+.tl-nome:hover b{color:var(--verde)}
+.tl-nome .pill{margin-top:4px}
+.tl-passos{display:grid;grid-template-columns:repeat(8,1fr);position:relative}
+.passo{position:relative;background:none;border:none;padding:0 2px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.passo::before{content:"";position:absolute;top:13px;left:-50%;width:100%;height:3px;background:var(--cinza-1);z-index:0}
+.passo:first-child::before{display:none}
+.passo.feito::before,.passo.agora::before{background:var(--verde-mid)}
+.passo .bola{position:relative;z-index:1;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:#fff;border:2px solid var(--cinza-2);color:var(--cinza-3);transition:transform .12s}
+.passo:hover .bola{transform:scale(1.12)}
+.passo.feito .bola{background:var(--verde-mid);border-color:var(--verde-mid);color:#fff}
+.passo.feito.atraso .bola{background:var(--erro);border-color:var(--erro);color:#fff}
+.passo.feito.atraso .dt{color:var(--erro);font-weight:700}
+.passo.feito.atraso::after{content:"";}
+.passo.agora .bola{border-width:3px}
+.passo.agora.aberta .bola{border-color:var(--verde-logo);color:var(--verde-logo);background:var(--verde-l)}
+.passo.agora.vence .bola{border-color:var(--amarelo);color:var(--amarelo);background:var(--amarelo-bg)}
+.passo.agora.atrasada .bola{border-color:var(--erro);color:var(--erro);background:var(--erro-bg);box-shadow:0 0 0 3px rgba(185,28,28,.18)}
+.passo .rot{font-size:10.5px;font-weight:600;color:var(--texto-2);line-height:1.15}
+.passo .dt{font-size:10.5px;color:var(--cinza-4);line-height:1.2;white-space:nowrap}
+.passo.agora.atrasada .dt{color:var(--erro);font-weight:700}
+.passo.agora.vence .dt{color:var(--amarelo);font-weight:700}
+.passo.futuro .rot{color:var(--cinza-3)}
+.passo.semreg::before{background:var(--verde-mid)}
+.passo.semreg .bola{border-style:dashed;border-color:var(--cinza-3);color:var(--cinza-3)}
+.passo.semreg .dt{color:var(--cinza-3)}
+@media (max-width:560px){
+  .passo .rot,.passo .dt{display:none}
+  .passo.agora .rot,.passo.agora .dt{display:block;position:absolute;top:32px;left:50%;transform:translateX(-50%);white-space:nowrap;z-index:2}
+  .passo.agora .dt{top:46px}
+  .tl-passos{padding-bottom:34px}
+  .passo.agora:nth-child(n+7) .rot,.passo.agora:nth-child(n+7) .dt{left:auto;right:0;transform:none}
+  .passo.agora:nth-child(-n+2) .rot,.passo.agora:nth-child(-n+2) .dt{left:0;transform:none}
+  #btn-atualizar{display:none!important}
+  .btn-novo{padding:7px 10px}
+}
+.sem-proc{padding:10px 16px;font-size:12px;color:var(--cinza-3);border-bottom:1px solid var(--cinza-1)}
+.cab-passos{display:grid;grid-template-columns:210px 1fr;gap:14px;padding:0 16px;margin-bottom:6px}
+@media (max-width:860px){
+  .tl-linha{grid-template-columns:1fr;gap:10px}
+  .passo .rot{font-size:9.5px}
+  .passo .dt{font-size:9.5px;white-space:normal}
+  .passo .bola{width:24px;height:24px;font-size:11px}
+  .passo::before{top:11px}
+}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--cinza-4);margin-bottom:12px;align-items:center}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-2px;margin-right:4px;border:2px solid}
+
+/* ── modo (segmentado) ── */
+.seg{display:inline-flex;background:#fff;border:1.5px solid var(--cinza-2);border-radius:10px;padding:3px;gap:3px}
+.seg button{border:none;background:none;padding:6px 14px;border-radius:7px;font-size:12.5px;font-weight:700;color:var(--cinza-4)}
+.seg button.ativo{background:var(--verde-d);color:#fff}
+
+/* ── em aberto ── */
+.kpi-grid.cinco{grid-template-columns:repeat(5,1fr)}
+@media (max-width:1000px){.kpi-grid.cinco{grid-template-columns:repeat(2,1fr)}}
+.grp .card-hdr h3{display:flex;align-items:center;gap:8px}
+.grp .card-hdr .tot{font-size:12px;color:var(--cinza-4);font-weight:500}
+.ab-linha{display:grid;grid-template-columns:86px 1fr auto;gap:14px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--cinza-1);cursor:pointer}
+.ab-linha:last-child{border-bottom:none}
+.ab-linha:hover{background:var(--verde-ll)}
+.ab-dias{font-family:var(--serif);font-size:26px;line-height:1;text-align:center;color:var(--erro)}
+.ab-dias small{display:block;font-family:var(--fonte);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--cinza-4)}
+.ab-dias.g1{color:#f97316}.ab-dias.g2{color:var(--erro)}.ab-dias.g3{color:#7f1d1d}
+.ab-dias.ok{color:var(--verde)}
+.ab-linha b{font-size:13.5px}.ab-linha .muted{font-size:12px}
+.ab-linha .val{text-align:right;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ab-linha .val small{display:block;color:var(--cinza-4);font-size:11px}
+.grp.ses .card-hdr{border-left:4px solid var(--info)}.grp.coop .card-hdr{border-left:4px solid var(--verde)}
+.grp.hosp .card-hdr{border-left:4px solid var(--amarelo)}.grp.pag .card-hdr{border-left:4px solid var(--roxo)}.grp.pas .card-hdr{border-left:4px solid var(--erro)}
+@media (max-width:560px){.ab-linha{grid-template-columns:64px 1fr}.ab-linha .val{grid-column:2;text-align:left}}
+
+/* ── glosa ── */
+tr.resumo-comp{cursor:pointer}
+tr.resumo-comp td:first-child::before{content:"▸ ";color:var(--cinza-3)}
+tr.resumo-comp.aberto td:first-child::before{content:"▾ "}
+tr.det td{background:var(--cinza-0);font-size:12px;padding:6px 12px}
+tr.total td{font-weight:700;background:var(--verde-ll)}
+.gl-alta{color:var(--erro);font-weight:700}.gl-media{color:var(--alerta);font-weight:700}
+
+/* ── registro passo a passo ── */
+.rg-bloco{background:var(--cinza-0);border:1px solid var(--cinza-1);border-radius:12px;padding:12px;margin-bottom:10px}
+.rg-bloco .rg-tit{margin-bottom:8px}
+.comp-tabs{display:flex;overflow-x:auto;gap:4px;scrollbar-width:thin;padding-bottom:4px}
+.comp-tabs .chip{flex-shrink:0}
+.valor-box{margin-top:12px;background:var(--info-bg);border:1.5px solid #93c5fd;border-radius:12px;padding:12px 14px}
+.valor-box label{display:block;font-weight:700;font-size:13px;color:var(--info);margin-bottom:6px}
+.valor-box .inp{font-size:18px;font-weight:700;max-width:260px}
+.valor-box .calc{margin-top:8px;font-size:13px;color:var(--texto-2)}
+.valor-box .calc b{font-size:15px}
+.rg-sec{padding:14px 0;border-bottom:1px solid var(--cinza-1)}
+.rg-sec:last-child{border-bottom:none}
+.rg-sec.bloq{opacity:.35;pointer-events:none}
+.rg-tit{font-size:12px;font-weight:700;color:var(--texto-2);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.rg-tit .n{width:20px;height:20px;border-radius:50%;background:var(--verde);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:8px 13px;border-radius:9px;font-size:13px;font-weight:600;border:1.5px solid var(--cinza-2);background:#fff;color:var(--texto-2);min-height:38px}
+.chip.ativo{background:var(--verde-d);border-color:var(--verde-d);color:#fff}
+.chip:hover:not(.ativo){border-color:var(--verde);color:var(--verde)}
+.chip small{display:block;font-weight:500;font-size:10.5px;opacity:.75}
+.etapas-rg{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.etapas-rg .chip{text-align:left}
+@media (max-width:480px){.etapas-rg{grid-template-columns:1fr}}
+.situacao{margin-top:10px;font-size:12.5px;background:var(--cinza-0);border-radius:8px;padding:8px 10px;color:var(--texto-2)}
+.rg-resumo{font-size:13px;background:var(--verde-ll);border:1px solid var(--verde-l);border-radius:8px;padding:10px 12px;margin:12px 0}
+.rg-rodape{position:sticky;bottom:0;background:#fff;padding:12px 20px;border-top:1px solid var(--cinza-1);display:flex;gap:8px;justify-content:flex-end}
+
+/* ── detalhe ── */
+.det-etapa{display:grid;grid-template-columns:28px 1fr auto;gap:10px;padding:9px 0;border-bottom:1px solid var(--cinza-1);align-items:center}
+.det-etapa:last-child{border-bottom:none}
+.det-etapa .bola{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:var(--cinza-1);color:var(--cinza-4)}
+.det-etapa .bola.ok{background:var(--verde-mid);color:#fff}.det-etapa .bola.atr{background:var(--erro);color:#fff}
+.det-etapa .bola.ven{background:var(--amarelo);color:#fff}.det-etapa .bola.abe{background:var(--verde-l);color:var(--verde)}
+.det-etapa b{font-size:13px}.det-etapa .info{font-size:12px;color:var(--cinza-4)}
+.hist{font-size:12px;color:var(--cinza-4);margin-top:10px}
+.valores{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin-bottom:10px}
+.valores span{color:var(--cinza-4);font-size:11px;display:block;text-transform:uppercase;letter-spacing:.6px}
+</style>
+</head>
+<body>
+<div class="hdr">
+  <div class="hdr-logo">
+    <img src="logo.jpg" alt="COOPANEST-PE">
+    <div class="hdr-titulo">Fluxo SES<small>Gestão</small></div>
+  </div>
+  <div class="hdr-right">
+    <div class="hdr-status"><div class="hdr-dot loading" id="hdr-dot"></div><span id="hdr-status-txt">Carregando…</span></div>
+    <button class="btn-novo" id="btn-novo" onclick="abrirRegistro()" style="display:none">+ Novo registro</button>
+    <button class="btn-hdr" id="btn-atualizar" onclick="carregar()" style="display:none" title="Atualizar">⟳</button>
+    <button class="btn-hdr" id="btn-sair" onclick="sair()" style="display:none">Sair</button>
+  </div>
+</div>
+<div class="tabs-bar" id="tabs" style="display:none"><div class="tabs-scroll">
+  <button class="tab ativa" data-aba="linha">Linha do tempo</button>
+  <button class="tab" data-aba="aberto">Em aberto <span class="cont" id="cont-aberto">0</span></button>
+  <button class="tab" data-aba="glosa">Glosa</button>
+</div></div>
+
+<!-- LOGIN -->
+<div class="login-wrap" id="login" style="display:none">
+  <div class="card"><div class="card-body" style="padding:22px">
+    <h1>Entrar</h1>
+    <p class="muted" style="margin-bottom:16px;font-size:13px">Use o seu e-mail da cooperativa. Enviaremos um código de 6 dígitos.</p>
+    <div id="passo-email">
+      <div class="campo"><label for="email">E-mail</label><input id="email" type="email" autocomplete="email" placeholder="nome@coopanestpe.com.br"></div>
+      <button class="btn btn-verde btn-lg" style="width:100%" onclick="pedirCodigo()">Enviar código</button>
+    </div>
+    <div id="passo-codigo" style="display:none">
+      <div class="campo"><label for="codigo">Código recebido no e-mail</label><input id="codigo" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000"></div>
+      <button class="btn btn-verde btn-lg" style="width:100%" onclick="entrar()">Entrar</button>
+      <button class="btn btn-outline btn-sm" style="margin-top:10px" onclick="voltarEmail()">Usar outro e-mail</button>
+    </div>
+  </div></div>
+</div>
+
+<div class="main" id="app" style="display:none">
+  <section data-sec="linha">
+    <div class="barra"><div class="seg" id="modo-sel"></div><div class="filtros" style="margin:0" id="comp-sel"></div></div>
+    <div class="resumo-linha" id="resumo-linha"></div>
+    <div class="leg">
+      <span><i style="background:var(--verde-mid);border-color:var(--verde-mid)"></i>concluída no prazo</span>
+      <span><i style="background:var(--erro);border-color:var(--erro)"></i><b style="color:var(--erro)">concluída com atraso (falha)</b></span>
+      <span><i style="background:#fff;border-color:var(--cinza-3);border-style:dashed"></i>sem registro</span>
+      <span><i style="background:var(--verde-l);border-color:var(--verde-logo)"></i>em andamento, no prazo</span>
+      <span><i style="background:var(--amarelo-bg);border-color:var(--amarelo)"></i>vence em até 5 dias</span>
+      <span><i style="background:#fff;border-color:var(--erro);border-width:3px"></i>em andamento, fora do prazo</span>
+      <span>· clique numa etapa para registrar · clique no nome para ver o processo</span>
+    </div>
+    <div id="lista-linha"></div>
+  </section>
+
+  <section data-sec="aberto" style="display:none">
+    <div class="kpi-grid cinco" id="ab-kpis"></div>
+    <div id="ab-grupos"></div>
+  </section>
+
+  <section data-sec="glosa" style="display:none">
+    <div class="barra"><div class="seg" id="gl-modo"></div><span class="muted" style="font-size:12px">Glosa inicial = valor enviado à SES − valor que a SES informa que vai pagar no relatório. Clique numa linha para ver os processos.</span></div>
+    <div class="card"><div class="overflow-x"><table><thead><tr><th id="gl-col">Competência</th><th class="num">Com relatório</th><th class="num">Enviado</th><th class="num">Liberado</th><th class="num">Glosa (R$)</th><th class="num">Glosa (%)</th><th class="num">Aguardando relatório</th></tr></thead>
+      <tbody id="tb-glosa"></tbody></table></div></div>
+  </section>
+</div>
+
+<!-- MODAL (registro / detalhe) -->
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)fecharModal()">
+  <div class="modal-box"><div class="modal-hdr"><h3 id="md-titulo"></h3><button class="btn-fechar" onclick="fecharModal()">×</button></div>
+  <div id="md-corpo"></div></div>
+</div>
+
+<script src="config.js"></script>
+<script src="comum.js"></script>
+<script>if (MODO_DEMO) document.write('<script src="demo.js"><\/script>');</script>
+<script>
+// ════════ ESTADO ════════
+let D = null, ABA = "linha", MODO = "comp", GL_MODO = "comp", COMP_ATUAL = null, SERVICO = null, COMPS = [], SIGLAS = [], GL_ABERTO = new Set(), GRP_EXP = new Set(), GRP_OPEN = new Set();
+const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+             set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+             del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
+let TOKEN = LS.get("ses_token");
+const CURTO = { 1: "Entrega docs", 2: "Envio à SES", 3: "Análise SES", 4: "Recibo → hospital", 5: "Atesto", 6: "Recibo → SES", 7: "Pagamento SES", 8: "Repasse" };
+const VALOR = { 2: ["valorInicial", "Valor enviado à SES"], 3: ["valorLiberado", "Valor liberado pela SES"], 7: ["valorPago", "Valor recebido da SES"] };
+const proc = x => typeof x === "number" ? D.processos[x] : D.processos.find(p => p.id === x);
+const nomeUnid = s => (D.unidades.find(u => u.sigla === s) || {}).nome || "";
+
+// ════════ LOGIN / SESSÃO ════════
+function mostrarLogin() {
+  document.getElementById("login").style.display = "block";
+  ["app", "tabs", "btn-atualizar", "btn-sair", "btn-novo"].forEach(i => document.getElementById(i).style.display = "none");
+  fecharModal(); setStatus("", "Desconectado");
+  if (MODO_DEMO) document.getElementById("email").value = "demo@coopanestpe.com.br";
+}
+async function pedirCodigo() {
+  const email = document.getElementById("email").value.trim();
+  if (!/^\S+@\S+\.\S+$/.test(email)) return toast("Digite um e-mail válido", true);
+  try {
+    const r = await api({ action: "pedirCodigo", email });
+    document.getElementById("passo-email").style.display = "none";
+    document.getElementById("passo-codigo").style.display = "block";
+    document.getElementById("codigo").focus();
+    toast(MODO_DEMO && r.demoCodigo ? "Demonstração: o código é " + r.demoCodigo : "Se o e-mail estiver cadastrado, o código chega em instantes.");
+    if (MODO_DEMO && r.demoCodigo) document.getElementById("codigo").value = r.demoCodigo;
+  } catch (e) { toast("Falha de conexão. Tente de novo.", true); }
+}
+function voltarEmail() { document.getElementById("passo-email").style.display = "block"; document.getElementById("passo-codigo").style.display = "none"; }
+async function entrar() {
+  const email = document.getElementById("email").value.trim(), codigo = document.getElementById("codigo").value.trim();
+  try {
+    const r = await api({ action: "entrar", email, codigo });
+    if (!r.ok) return toast("Código inválido ou expirado. Peça um novo.", true);
+    TOKEN = r.token; LS.set("ses_token", TOKEN); LS.set("ses_nome", r.nome || "");
+    document.getElementById("login").style.display = "none";
+    carregar();
+  } catch (e) { toast("Falha de conexão. Tente de novo.", true); }
+}
+async function sair() { try { await api({ action: "sair", token: TOKEN }); } catch (e) {} TOKEN = null; LS.del("ses_token"); D = null; mostrarLogin(); }
+// Toda chamada autenticada passa por aqui: sessão expirada → login; falha de rede → aviso.
+async function chamar(req) {
+  let r;
+  try { r = await api({ ...req, token: TOKEN }); } catch (e) { toast("Falha de conexão. Tente de novo.", true); throw e; }
+  if (!r.ok && r.erro === "sessao") { TOKEN = null; LS.del("ses_token"); D = null; toast("Sua sessão expirou. Entre de novo."); mostrarLogin(); throw new Error("sessao"); }
+  return r;
+}
+
+// ════════ DADOS ════════
+async function carregar() {
+  if (!TOKEN) return mostrarLogin();
+  setStatus("loading", "Carregando…");
+  try {
+    const r = await chamar({ action: "dados" });
+    if (!r.ok) throw new Error(r.msg || r.erro);
+    D = r; D.processos.forEach((p, i) => p._i = i);
+    COMPS = [...new Set(D.processos.map(p => p.competencia))].sort().reverse();
+    if (!COMP_ATUAL || !COMPS.includes(COMP_ATUAL)) COMP_ATUAL = COMPS[0] || null;
+    SIGLAS = D.unidades.map(u => u.sigla).filter(s => D.processos.some(p => p.unidade === s));
+    if (!SERVICO || !SIGLAS.includes(SERVICO)) SERVICO = SIGLAS[0] || null;
+    document.getElementById("login").style.display = "none";
+    ["app", "btn-atualizar", "btn-sair", "btn-novo"].forEach(i => document.getElementById(i).style.display = "");
+    document.getElementById("tabs").style.display = "block";
+    setStatus("", (LS.get("ses_nome") || "Conectado") + " · " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }));
+    renderTudo();
+  } catch (e) { if (e.message !== "sessao") { setStatus("erro", "Erro ao carregar"); toast("Não foi possível carregar: " + e.message, true); } }
+}
+
+// ════════ ABAS ════════
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => { ABA = t.dataset.aba; renderTudo(); window.scrollTo(0, 0); });
+function renderTudo() {
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("ativa", t.dataset.aba === ABA));
+  document.querySelectorAll("[data-sec]").forEach(s => s.style.display = s.dataset.sec === ABA ? "" : "none");
+  document.getElementById("cont-aberto").textContent = D.processos.filter(p => p.resumo.status === "atrasada").length;
+  ({ linha: renderLinha, aberto: renderAberto, glosa: renderGlosa })[ABA]();
+}
+function pillProc(p) {
+  const s = p.resumo.status, d = p.resumo.dias;
+  if (s === "atrasada") return `<span class="pill erro">${d} dia${d === 1 ? "" : "s"} fora do prazo · ${esc(p.resumo.dono)}</span>`;
+  if (s === "vence") return `<span class="pill amarelo">vence em ${-d} dia${-d === 1 ? "" : "s"} · ${esc(p.resumo.dono)}</span>`;
+  if (s === "aberta") return `<span class="pill verde">no prazo · ${esc(p.resumo.dono)}</span>`;
+  return '<span class="pill cinza">✓ repassado</span>';
+}
+
+// Uma linha do tempo de 8 etapas para um processo
+function linhaTempo(p, titulo, sub) {
+  const passos = p.etapas.map(e => {
+    let cls = "futuro", dt = e.prevista ? "prazo " + fmtDataCurta(e.prevista) : "";
+    if (e.real || e.status === "sem_data") {
+      cls = "feito" + (e.status === "ok_atraso" ? " atraso" : "");
+      dt = e.real ? fmtDataCurta(e.real) + (e.status === "ok_atraso" ? ` · +${e.dias}d` : "") : "sem data";
+    }
+    else if (e.status === "sem_registro") { cls = "semreg"; dt = "sem registro"; }
+    else if (["aberta", "vence", "atrasada"].includes(e.status)) {
+      cls = "agora " + e.status;
+      dt = e.status === "atrasada" ? `+${e.dias}d (${fmtDataCurta(e.prevista)})` : e.prevista ? "até " + fmtDataCurta(e.prevista) : "sem prazo";
+    }
+    const tip = `${e.cod}. ${CURTO[e.cod]} (${e.resp}) — ${e.real ? "registrada em " + fmtData(e.real) : ""}${e.prevista ? " · prazo " + fmtData(e.prevista) : ""}${e.status === "ok_atraso" ? " · FALHA: " + e.dias + " dias de atraso" : ""}`;
+    return `<button class="passo ${cls}" onclick="abrirRegistro(${p._i},${e.cod})" title="${esc(tip)}">
+      <span class="bola">${cls === "feito atraso" ? "!" : cls.startsWith("feito") ? "✓" : cls === "semreg" ? "–" : e.cod}</span><span class="rot">${CURTO[e.cod]}</span><span class="dt">${esc(dt)}</span></button>`;
+  }).join("");
+  return `<div class="tl-linha" data-id="${esc(p.id)}">
+    <div class="tl-nome" onclick="abrirDetalhe(${p._i})"><b>${esc(titulo)}</b><span class="muted">${esc(sub || "")}</span><br>${pillProc(p)}</div>
+    <div class="tl-passos">${passos}</div></div>`;
+}
+
+// ════════ LINHA DO TEMPO (filtro por competência ou por serviço) ════════
+function seg(id, atual, opcoes, fn) {
+  document.getElementById(id).innerHTML = opcoes.map(([v, r]) =>
+    `<button class="${v === atual ? "ativo" : ""}" data-modo="${v}" onclick="${fn}('${v}')">${r}</button>`).join("");
+}
+function setModo(m) { MODO = m; renderLinha(); }
+function renderLinha() {
+  seg("modo-sel", MODO, [["comp", "Por competência"], ["serv", "Por serviço"]], "setModo");
+  const sel = document.getElementById("comp-sel"), res = document.getElementById("resumo-linha"), lista = document.getElementById("lista-linha");
+  const contagem = ps => { const n = s => ps.filter(p => p.resumo.status === s).length;
+    return `${ps.length} processos <span class="pill verde">${n("aberta")} no prazo</span><span class="pill amarelo">${n("vence")} vencendo</span><span class="pill erro">${n("atrasada")} fora do prazo</span><span class="pill cinza">${n("concluido")} repassados</span>`; };
+  if (MODO === "comp") {
+    sel.innerHTML = COMPS.slice(0, 12).map((c, i) =>
+      `<button class="filtro-btn${c === COMP_ATUAL ? " ativo" : ""}" data-comp="${esc(c)}" onclick="COMP_ATUAL=COMPS[${i}];renderLinha()">${esc(fmtComp(c))}</button>`).join("");
+    const ps = D.processos.filter(p => p.competencia === COMP_ATUAL);
+    res.innerHTML = `<b style="color:var(--texto)">${esc(fmtComp(COMP_ATUAL || "", true))}</b> · ` + contagem(ps);
+    lista.innerHTML = D.unidades.filter(u => u.ativa).map(u => {
+      const up = ps.filter(p => p.unidade === u.sigla).sort((a, b) => a.tipo.localeCompare(b.tipo));
+      return `<div class="card unid-card"><div class="card-hdr"><h3>${esc(u.sigla)}<small>${esc(u.nome)}</small></h3></div>
+        ${up.length ? up.map(p => linhaTempo(p, fmtTipo(p.tipo), p.obs ? "⚠ " + p.obs : "")).join("") : '<div class="sem-proc">Nenhum processo nesta competência.</div>'}</div>`;
+    }).join("") || '<div class="card"><div class="vazio">Nenhum processo.</div></div>';
+  } else {
+    sel.innerHTML = SIGLAS.map((u, i) =>
+      `<button class="filtro-btn${u === SERVICO ? " ativo" : ""}" data-unid="${esc(u)}" onclick="SERVICO=SIGLAS[${i}];renderLinha()">${esc(u)}</button>`).join("");
+    const ps = D.processos.filter(p => p.unidade === SERVICO).sort((a, b) => b.competencia.localeCompare(a.competencia) || a.tipo.localeCompare(b.tipo));
+    res.innerHTML = `<b style="color:var(--texto)">${esc(SERVICO || "")} — ${esc(nomeUnid(SERVICO))}</b> · ` + contagem(ps);
+    lista.innerHTML = [...new Set(ps.map(p => p.competencia))].map(c => `<div class="card unid-card"><div class="card-hdr"><h3>${esc(fmtComp(c, true))}</h3></div>
+      ${ps.filter(p => p.competencia === c).map(p => {
+        const v = [p.valorInicial != null ? "enviado " + fmtBRL(p.valorInicial) : "", p.valorLiberado != null ? "liberado " + fmtBRL(p.valorLiberado) : "", p.valorPago != null ? "recebido " + fmtBRL(p.valorPago) : ""].filter(Boolean).join(" · ");
+        return linhaTempo(p, fmtTipo(p.tipo), v);
+      }).join("")}</div>`).join("") || '<div class="card"><div class="vazio">Nenhum processo.</div></div>';
+  }
+}
+
+// ════════ EM ABERTO ════════
+const valorDe = p => p.valorPago ?? p.valorLiberado ?? p.valorInicial ?? 0;
+function gravidade(d) { return d > 30 ? "g3" : d > 10 ? "g2" : "g1"; }
+function linhaAberto(p, dias, rotDias, etapa, extra) {
+  const cls = dias > 0 ? gravidade(dias) : "ok";
+  return `<div class="ab-linha" data-dias="${dias}" onclick="abrirDetalhe(${p._i})">
+    <div class="ab-dias ${cls}">${dias > 0 ? "+" + dias : Math.abs(dias)}<small>${esc(rotDias)}</small></div>
+    <div><b>${esc(p.unidade)} · ${esc(fmtComp(p.competencia))} · ${esc(fmtTipo(p.tipo))}</b><div class="muted">${esc(etapa)}</div></div>
+    <div class="val">${extra}</div></div>`;
+}
+function abrirGrupo(id) { GRP_OPEN.has(id) ? GRP_OPEN.delete(id) : GRP_OPEN.add(id); renderAberto(); }
+function renderAberto() {
+  const abertos = D.processos.filter(p => p.resumo.etapaAtual != null);
+  // Falhas por responsável: etapa em andamento fora do prazo + etapas já concluídas com atraso
+  const falhas = resps => {
+    const out = [];
+    abertos.forEach(p => { if (p.resumo.status === "atrasada" && resps.includes(p.resumo.dono) && p.resumo.etapaAtual !== 7)
+      out.push({ p, cod: p.resumo.etapaAtual, dias: p.resumo.dias, andamento: true }); });
+    D.processos.forEach(p => p.etapas.forEach(e => { if (e.status === "ok_atraso" && resps.includes(e.resp))
+      out.push({ p, cod: e.cod, dias: e.dias, andamento: false, e }); }));
+    return out.sort((a, b) => b.dias - a.dias);
+  };
+  const ses = falhas(["SES"]), coop = falhas(["COOPANEST", "Cooperados"]), hosp = falhas(["Hospital"]);
+  const pag = abertos.filter(p => p.resumo.etapaAtual === 7).sort((a, b) => b.resumo.dias - a.resumo.dias);
+  const pagAtr = pag.filter(p => p.resumo.status === "atrasada");
+  const and = xs => xs.filter(x => x.andamento).length;
+  document.getElementById("ab-kpis").innerHTML = [
+    ["info", "Em aberto", abertos.length, fmtBRLc(abertos.reduce((a, p) => a + valorDe(p), 0)), ""],
+    ["erro", "Falhas da SES (relatório)", ses.length, `${and(ses)} em andamento · ${ses.length - and(ses)} já ocorridas`, "ses"],
+    ["erro", "Falhas da COOPANEST", coop.length, `${and(coop)} em andamento · ${coop.length - and(coop)} já ocorridas`, "coopanest"],
+    ["erro", "Falhas do hospital (atesto)", hosp.length, `${and(hosp)} em andamento · ${hosp.length - and(hosp)} já ocorridas`, "hospital"],
+    ["roxo", "Só falta o pagamento", pag.length, `${pagAtr.length} atrasados · ${fmtBRLc(pag.reduce((a, p) => a + (p.valorLiberado ?? p.valorInicial ?? 0), 0))}`, "pagamento"]
+  ].map(([c, l, v, d, g]) => `<div class="kpi-card ${c}"${g ? ` data-grp="${g}" onclick="GRP_OPEN.add('${g}');renderAberto();document.getElementById('grp-${g}').scrollIntoView({behavior:'smooth'})" style="cursor:pointer"` : ""}>
+      <div class="kpi-label">${l}</div><div class="kpi-num">${v}</div><div class="kpi-delta">${d}</div></div>`).join("");
+  const LIM = 8;
+  const grupo = (id, cls, tit, sub, linhasArr) => {
+    const aberto = GRP_OPEN.has(id), exp = GRP_EXP.has(id), mostra = exp ? linhasArr : linhasArr.slice(0, LIM);
+    return `<div class="card grp ${cls}" id="grp-${id}"><div class="card-hdr" onclick="abrirGrupo('${id}')" style="cursor:pointer">
+      <h3><span style="color:var(--cinza-3)">${aberto ? "▾" : "▸"}</span> ${tit} <span class="pill ${linhasArr.length ? "erro" : "cinza"}">${linhasArr.length}</span></h3><span class="tot">${sub}</span></div>
+      ${!aberto ? "" : (mostra.join("") || '<div class="vazio">Nenhum processo aqui. ✓</div>') +
+        (linhasArr.length > LIM ? `<div style="padding:8px 16px;border-top:1px solid var(--cinza-1)"><button class="btn btn-outline btn-sm" onclick="GRP_EXP.${exp ? "delete" : "add"}('${id}');renderAberto()">${exp ? "Mostrar só os " + LIM + " mais atrasados" : "Ver todos (" + linhasArr.length + ")"}</button></div>` : "")}</div>`;
+  };
+  const linFalha = xs => xs.map(x => {
+    const e = x.e || x.p.etapas[x.cod - 1];
+    const txt = `${x.cod}. ${D.etapas[x.cod - 1].nome} — ` + (x.andamento ? `prazo era ${fmtData(e.prevista)}` : `feita em ${fmtData(e.real)}, prazo era ${fmtData(e.prevista)}`);
+    const tag = x.andamento ? '<span class="pill erro">em andamento</span>' : '<span class="pill" style="border:1.5px solid var(--erro);color:var(--erro)">concluída com atraso</span>';
+    return linhaAberto(x.p, x.dias, "dias", txt, `${tag}<small>${fmtBRL(valorDe(x.p))}</small>`);
+  });
+  document.getElementById("ab-grupos").innerHTML =
+    grupo("ses", "ses", "Falhas da SES — análise do relatório", "em andamento e já ocorridas · mais atrasadas primeiro", linFalha(ses)) +
+    grupo("coopanest", "coop", "Falhas da COOPANEST", "toda etapa nossa feita ou parada fora do prazo · mais atrasadas primeiro", linFalha(coop)) +
+    grupo("hospital", "hosp", "Falhas do hospital — atesto", "em andamento e já ocorridas", linFalha(hosp)) +
+    grupo("pagamento", "pag", "Última etapa — só aguardando o pagamento da SES", `${pagAtr.length} com pagamento atrasado (falha da SES)`,
+      pag.map(p => linhaAberto(p, p.resumo.dias, p.resumo.dias > 0 ? "dias" : "faltam", `Recibo enviado à SES em ${fmtData(p.etapas[5].real)} · pagamento até ${fmtData(p.etapas[6].prevista)}`,
+        `${fmtBRL(p.valorLiberado ?? p.valorInicial)}<small>a receber</small>`)));
+}
+
+// ════════ GLOSA ════════
+function setGlModo(m) { GL_MODO = m; GL_ABERTO.clear(); renderGlosa(); }
+function pct(env, lib) { return env ? (1 - lib / env) * 100 : null; }
+function fmtPct(v) { return v == null ? "—" : v.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%"; }
+function clsGl(v) { return v == null ? "" : v >= 15 ? "gl-alta" : v >= 5 ? "gl-media" : ""; }
+function renderGlosa() {
+  seg("gl-modo", GL_MODO, [["comp", "Por competência"], ["serv", "Por serviço"]], "setGlModo");
+  document.getElementById("gl-col").textContent = GL_MODO === "comp" ? "Competência" : "Serviço";
+  const chaves = GL_MODO === "comp" ? COMPS : SIGLAS, campo = GL_MODO === "comp" ? "competencia" : "unidade";
+  let tEnv = 0, tLib = 0, tN = 0, tAg = 0, tAgV = 0;
+  const html = chaves.map((k, i) => {
+    const ps = D.processos.filter(p => p[campo] === k);
+    const com = ps.filter(p => p.valorLiberado != null && p.valorInicial), sem = ps.filter(p => p.valorLiberado == null);
+    const env = com.reduce((a, p) => a + p.valorInicial, 0), lib = com.reduce((a, p) => a + p.valorLiberado, 0), g = pct(env, lib);
+    const agV = sem.reduce((a, p) => a + (p.valorInicial || 0), 0);
+    tEnv += env; tLib += lib; tN += com.length; tAg += sem.length; tAgV += agV;
+    const aberto = GL_ABERTO.has(k);
+    const det = aberto ? ps.sort((a, b) => (GL_MODO === "comp" ? a.unidade.localeCompare(b.unidade) : b.competencia.localeCompare(a.competencia))).map(p => {
+      const gp = p.valorLiberado != null ? pct(p.valorInicial, p.valorLiberado) : null;
+      return `<tr class="det" onclick="abrirDetalhe(${p._i})" style="cursor:pointer"><td>${GL_MODO === "comp" ? esc(p.unidade) : esc(fmtComp(p.competencia))} · ${esc(fmtTipo(p.tipo))}</td><td></td>
+        <td class="num">${fmtBRL(p.valorInicial)}</td><td class="num">${p.valorLiberado != null ? fmtBRL(p.valorLiberado) : "aguardando"}</td>
+        <td class="num">${p.valorLiberado != null ? fmtBRL(p.valorInicial - p.valorLiberado) : "—"}</td><td class="num ${clsGl(gp)}">${fmtPct(gp)}</td><td></td></tr>`;
+    }).join("") : "";
+    return `<tr class="resumo-comp${aberto ? " aberto" : ""}" data-${GL_MODO === "comp" ? "comp" : "unid"}="${esc(k)}" onclick="(GL_ABERTO.has(${GL_MODO === "comp" ? "COMPS" : "SIGLAS"}[${i}])?GL_ABERTO.delete(${GL_MODO === "comp" ? "COMPS" : "SIGLAS"}[${i}]):GL_ABERTO.add(${GL_MODO === "comp" ? "COMPS" : "SIGLAS"}[${i}]));renderGlosa()">
+      <td><b>${GL_MODO === "comp" ? esc(fmtComp(k, true)) : esc(k)}</b></td><td class="num">${com.length} de ${ps.length}</td>
+      <td class="num">${com.length ? fmtBRL(env) : "—"}</td><td class="num">${com.length ? fmtBRL(lib) : "—"}</td>
+      <td class="num">${com.length ? fmtBRL(env - lib) : "—"}</td><td class="num ${clsGl(g)}">${fmtPct(g)}</td>
+      <td class="num">${sem.length ? `${sem.length} · ${fmtBRL(agV)}` : "—"}</td></tr>${det}`;
+  }).join("");
+  const gT = pct(tEnv, tLib);
+  document.getElementById("tb-glosa").innerHTML = html + `<tr class="total"><td>Total</td><td class="num">${tN}</td><td class="num">${fmtBRL(tEnv)}</td><td class="num">${fmtBRL(tLib)}</td>
+    <td class="num">${fmtBRL(tEnv - tLib)}</td><td class="num">${fmtPct(gT)}</td><td class="num">${tAg} · ${fmtBRL(tAgV)}</td></tr>`;
+}
+
+// ════════ NOVO REGISTRO (passo a passo) ════════
+let RG = {};
+function mesesRecentes() {          // mês corrente e os 11 anteriores: um novo aparece a cada mês
+  const out = [], d = new Date();
+  for (let i = 0; i < 12; i++) { const m = new Date(d.getFullYear(), d.getMonth() - i, 1); out.push(m.getFullYear() + "-" + String(m.getMonth() + 1).padStart(2, "0")); }
+  return out;
+}
+function parseBR(v) {
+  if (v == null) return null; let t = String(v).replace(/R\$|\s/g, ""); if (!t) return null;
+  if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
+  const n = Number(t); return isNaN(n) ? null : n;
+}
+function abrirRegistro(i, cod) {
+  RG = { unidade: null, competencia: null, tipo: null, id: null, cod: cod || null, data: D.hoje || hojeISO() };
+  if (i != null) { const p = proc(i); Object.assign(RG, { unidade: p.unidade, competencia: p.competencia, tipo: p.tipo, id: p.id }); }
+  document.getElementById("md-titulo").textContent = "Novo registro";
+  renderRegistro();
+  document.getElementById("modal").classList.add("vis");
+}
+function candidatos() { return D.processos.filter(p => p.unidade === RG.unidade && p.competencia === RG.competencia && p.tipo === RG.tipo); }
+function rgSet(campo, valor) {
+  RG[campo] = valor;
+  if (["unidade", "competencia", "tipo"].includes(campo)) { RG.id = null; RG.cod = null; }
+  if (campo !== "cod" && campo !== "id") { const c = candidatos(); if (c.length === 1) RG.id = c[0].id; }
+  renderRegistro();
+}
+let RG_COMPS = [];
+function renderRegistro() {
+  const hoje = D.hoje || hojeISO(), escolhido = RG.unidade && RG.competencia && RG.tipo;
+  const cands = escolhido ? candidatos() : [], p = RG.id ? proc(RG.id) : null;
+  const precisaEscolher = escolhido && cands.length > 1 && !p;
+  if (escolhido && RG.cod == null) RG.cod = p ? (p.resumo.etapaAtual || 8) : 1;
+  RG_COMPS = [...new Set([...mesesRecentes(), ...COMPS, RG.competencia].filter(Boolean))].sort().reverse();
+  const unids = D.unidades.filter(u => u.ativa);
+  let situ = "";
+  if (escolhido) {
+    if (p) situ = p.resumo.etapaAtual ? `Etapa atual: <b>${p.resumo.etapaAtual}. ${esc(CURTO[p.resumo.etapaAtual])}</b> · ${pillProc(p)}` : "Processo concluído (repassado).";
+    else if (cands.length > 1) situ = `Há ${cands.length} processos deste tipo nesta competência. Escolha qual: ` + cands.map((c, k) =>
+      `<button class="chip" style="margin:4px 4px 0 0" onclick="rgSet('id',candidatos()[${k}].id)">enviado ${esc(fmtBRL(c.valorInicial))}</button>`).join("");
+    else situ = "Processo <b>novo</b> — será criado ao finalizar.";
+  }
+  const bloco = (n, tit, conteudo) => `<div class="rg-bloco"><div class="rg-tit"><span class="n">${n}</span>${tit}</div>${conteudo}</div>`;
+  const sec = (tit, conteudo, bloq) => `<div class="rg-sec${bloq ? " bloq" : ""}"><div class="rg-tit">${tit}</div>${conteudo}</div>`;
+  document.getElementById("md-corpo").innerHTML = `<div class="modal-body" id="rg">
+    ${bloco(1, "Serviço", `<div class="chips">${unids.map((u, i) => `<button class="chip${RG.unidade === u.sigla ? " ativo" : ""}" data-unid="${esc(u.sigla)}" onclick="rgSet('unidade',D.unidades.filter(u=>u.ativa)[${i}].sigla)">${esc(u.sigla)}</button>`).join("")}</div>`)}
+    ${bloco(2, "Competência (mês trabalhado)", `<div class="comp-tabs">${RG_COMPS.map((c, i) => `<button class="chip${RG.competencia === c ? " ativo" : ""}" data-comp="${esc(c)}" onclick="rgSet('competencia',RG_COMPS[${i}])">${esc(fmtComp(c))}</button>`).join("")}</div>`)}
+    ${bloco(3, "Tipo", `<div class="chips">${D.tipos.map((t, i) => `<button class="chip${RG.tipo === t ? " ativo" : ""}" data-tipo="${esc(t)}" onclick="rgSet('tipo',D.tipos[${i}])">${esc(fmtTipo(t))}</button>`).join("")}</div>
+      ${situ ? `<div class="situacao" id="rg-situacao">${situ}</div>` : ""}`)}
+    ${sec("Data em que aconteceu", `<input type="date" class="inp" id="rg-data" style="width:auto" value="${esc(RG.data)}" max="${hoje}" onchange="RG.data=this.value;renderResumo()">`, !escolhido || precisaEscolher)}
+    ${sec("Qual etapa aconteceu", `<div class="etapas-rg">${D.etapas.map(e => {
+        const ep = p ? p.etapas[e.cod - 1] : null, feita = ep && (ep.real || ep.status === "sem_data");
+        return `<button class="chip${RG.cod === e.cod ? " ativo" : ""}" data-etapa="${e.cod}" onclick="RG.cod=${e.cod};renderRegistro()">${e.cod}. ${esc(e.nome)}
+          <small>${feita ? "✓ registrada " + (ep.real ? fmtData(ep.real) : "") + " — corrigir" : ep && ep.prevista ? "prazo " + fmtData(ep.prevista) : esc(e.resp)}${VALOR[e.cod] ? " · pede valor" : ""}</small></button>`;
+      }).join("")}</div>${caixaValor(p)}
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+        ${RG.cod === 4 ? `<input class="inp" id="rg-recibo" placeholder="Nº do recibo (opcional)" style="max-width:220px" value="${esc(p && p.recibo || "")}">` : ""}
+        <input class="inp" id="rg-sei" placeholder="Nº SEI (opcional)" style="max-width:300px"></div>`, !escolhido || precisaEscolher)}
+    <div id="rg-resumo"></div>
+  </div>
+  <div class="rg-rodape"><button class="btn btn-outline" onclick="fecharModal()">Cancelar</button>
+    <button class="btn btn-verde btn-lg" id="rg-finalizar" onclick="finalizarRegistro()" ${!escolhido || precisaEscolher ? "disabled" : ""}>Finalizar registro</button></div>`;
+  calcValor();
+}
+// Caixa de valor: aparece logo abaixo da etapa quando ela tem valor (2 = enviado, 3 = liberado, 7 = recebido)
+function caixaValor(p) {
+  const v = VALOR[RG.cod]; if (!v) return "";
+  const pre = p ? (RG.cod === 7 ? (p.valorPago ?? p.valorLiberado) : p[v[0]]) : null;
+  const obrig = RG.cod === 2 || RG.cod === 3;
+  return `<div class="valor-box"><label for="rg-valor">${v[1]} (R$)${obrig ? " *" : ""}</label>
+    <input class="inp" id="rg-valor" inputmode="decimal" placeholder="0,00" value="${pre != null ? esc(Number(pre).toLocaleString("pt-BR", { minimumFractionDigits: 2 })) : ""}" oninput="calcValor()">
+    <div class="calc" id="${RG.cod === 3 ? "rg-glosa" : "rg-calc"}"></div></div>`;
+}
+function calcValor() {
+  const el = document.getElementById("rg-glosa") || document.getElementById("rg-calc");
+  if (el) {
+    const p = RG.id ? proc(RG.id) : null, v = parseBR(document.getElementById("rg-valor").value);
+    if (RG.cod === 3) {
+      const env = p && p.valorInicial;
+      el.innerHTML = !env ? "Valor enviado à SES não registrado — a glosa será calculada quando houver." :
+        v == null ? `Enviado à SES: <b>${fmtBRL(env)}</b>. Digite quanto a SES informou que vai pagar.` :
+        `Enviado <b>${fmtBRL(env)}</b> → SES vai pagar <b>${fmtBRL(v)}</b> → glosa inicial <b class="${clsGl(pct(env, v))}">${fmtBRL(env - v)} (${fmtPct(pct(env, v))})</b>`;
+    } else if (RG.cod === 7) {
+      const lib = p && p.valorLiberado;
+      el.innerHTML = lib != null && v != null && Math.abs(v - lib) > 0.009 ? `<span class="gl-media">Diferente do liberado no relatório (${fmtBRL(lib)}): ${fmtBRL(v - lib)}</span>` : lib != null ? `Liberado no relatório: ${fmtBRL(lib)}` : "";
+    } else el.innerHTML = "";
+  }
+  renderResumo();
+}
+function renderResumo() {
+  const el = document.getElementById("rg-resumo"); if (!el) return;
+  if (!(RG.unidade && RG.competencia && RG.tipo && RG.cod)) { el.innerHTML = ""; return; }
+  const v = document.getElementById("rg-valor")?.value;
+  el.innerHTML = `<div class="rg-resumo"><b>${esc(RG.unidade)} · ${esc(fmtComp(RG.competencia))} · ${esc(fmtTipo(RG.tipo))}</b><br>
+    Etapa ${RG.cod}. ${esc(D.etapas[RG.cod - 1].nome)} em <b>${esc(fmtData(RG.data))}</b>${v ? " · " + esc(v) : ""}</div>`;
+}
+async function finalizarRegistro() {
+  const val = id => document.getElementById(id)?.value?.trim() || "";
+  if ((RG.cod === 2 || RG.cod === 3) && parseBR(val("rg-valor")) == null) {
+    document.getElementById("rg-valor").focus();
+    return toast(RG.cod === 2 ? "Informe o valor enviado à SES." : "Informe o valor que a SES vai pagar (do relatório).", true);
+  }
+  const b = document.getElementById("rg-finalizar"); b.disabled = true; b.textContent = "Salvando…";
+  try {
+    let id = RG.id;
+    if (!id) {
+      const c = await chamar({ action: "criarProcesso", unidade: RG.unidade, competencia: RG.competencia, tipo: RG.tipo });
+      if (!c.ok) throw new Error(c.erro === "duplicado" ? "Esse processo já existe." : "Confira serviço, competência e tipo.");
+      id = c.id;
+    }
+    const r = await chamar({ action: "registrarLote", itens: [{ id, cod: RG.cod, data: RG.data, valor: parseBR(val("rg-valor")) ?? "", sei: val("rg-sei"), recibo: val("rg-recibo") }] });
+    if (!r.ok) throw new Error(r.erro);
+    if (r.erros.length) throw new Error(r.erros[0].msg);
+    toast(`Registrado: ${RG.unidade} · ${fmtComp(RG.competencia)} · etapa ${RG.cod}`);
+    fecharModal(); await carregar();
+  } catch (e) {
+    if (e.message === "sessao") return;
+    toast(e.message, true); b.disabled = false; b.textContent = "Finalizar registro";
+  }
+}
+
+// ════════ DETALHE DO PROCESSO ════════
+function abrirDetalhe(x) {
+  const p = proc(x); if (!p) return; const i = p._i;
+  document.getElementById("md-titulo").textContent = `${p.unidade} · ${fmtComp(p.competencia, true)} · ${fmtTipo(p.tipo)}`;
+  const cls = s => ({ ok: "ok", ok_atraso: "ok", sem_data: "ok", sem_registro: "ok", atrasada: "atr", vence: "ven", aberta: "abe" }[s] || "");
+  const info = e => [e.real ? `<b style="color:var(--texto)">${fmtData(e.real)}</b>` : "", e.status === "sem_registro" ? "sem registro" : "",
+    e.prevista ? "prazo " + fmtData(e.prevista) : "", e.status === "ok_atraso" ? `<span style="color:var(--alerta)">${e.dias} dia${e.dias === 1 ? "" : "s"} depois do prazo</span>` : "",
+    e.status === "atrasada" ? `<span style="color:var(--erro)">${e.dias} dia${e.dias === 1 ? "" : "s"} fora do prazo</span>` : "",
+    e.sei ? "SEI " + esc(e.sei) : "", e.valor != null ? fmtBRL(e.valor) : ""].filter(Boolean).join(" · ");
+  document.getElementById("md-corpo").innerHTML = `<div class="modal-body">
+    <div class="valores"><div><span>Enviado à SES</span>${fmtBRL(p.valorInicial)}</div><div><span>Liberado</span>${fmtBRL(p.valorLiberado)}</div>
+      <div><span>Recebido</span>${fmtBRL(p.valorPago)}</div><div><span>Recibo</span>${esc(p.recibo) || "—"}</div></div>
+    <div style="margin-bottom:6px">${pillProc(p)}</div>
+    ${p.etapas.map(e => `<div class="det-etapa"><div class="bola ${cls(e.status)}">${e.cod}</div>
+      <div><b>${esc(D.etapas[e.cod - 1].nome)}</b><div class="info">${esc(e.resp)}${info(e) ? " · " + info(e) : ""}</div></div>
+      <div style="display:flex;gap:6px"><button class="btn btn-outline btn-sm" onclick="abrirRegistro(${i},${e.cod})">${e.real ? "Corrigir" : "Registrar"}</button>
+      ${e.real || e.status === "sem_data" ? `<button class="btn btn-outline btn-sm" onclick="desfazer(${i},${e.cod})" title="Apagar o registro desta etapa">Desfazer</button>` : ""}</div></div>`).join("")}
+    <div class="campo" style="margin-top:12px"><label>Observação</label><textarea id="ed-obs" rows="2">${esc(p.obs)}</textarea></div>
+    <button class="btn btn-outline btn-sm" onclick="salvarObs(${i})">Salvar observação</button>
+    <details class="hist"><summary>Histórico de registros (${p.historico.length})</summary>
+      ${p.historico.slice().reverse().map(h => `<div>Etapa ${h.cod}: ${h.semData ? "concluída sem data" : h.data ? fmtData(h.data) : "desfeita"}${h.sei ? " · SEI " + esc(h.sei) : ""}${h.valor != null ? " · " + fmtBRL(h.valor) : ""} — ${esc(h.por)}${h.em ? " em " + new Date(h.em).toLocaleString("pt-BR") : ""}</div>`).join("") || "Sem registros."}
+    </details></div>`;
+  document.getElementById("modal").classList.add("vis");
+}
+function fecharModal() { document.getElementById("modal").classList.remove("vis"); }
+async function desfazer(x, cod) {
+  const id = proc(x).id;
+  try {
+    const r = await chamar({ action: "registrarLote", itens: [{ id, cod, data: "" }] });
+    if (!r.ok || r.erros.length) return toast("Não foi possível desfazer", true);
+    toast("Registro desfeito"); await carregar(); if (D) abrirDetalhe(id);
+  } catch (e) {}
+}
+async function salvarObs(x) {
+  const id = proc(x).id;
+  try {
+    const r = await chamar({ action: "atualizarProcesso", id, obs: document.getElementById("ed-obs").value });
+    if (!r.ok) return toast("Erro ao salvar", true);
+    toast("Observação salva"); await carregar(); if (D) abrirDetalhe(id);
+  } catch (e) {}
+}
+
+mostrarFaixaDemo();
+carregar();
+</script>
+</body>
+</html>

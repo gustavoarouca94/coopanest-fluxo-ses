@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#00823e">
+<title>COOPANEST-PE — Acompanhamento SES</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+<style>
+.intro{background:#fff;border:1px solid var(--cinza-1);border-radius:var(--r-lg);box-shadow:var(--sombra);padding:16px 18px;margin-bottom:14px}
+.intro h1{font-family:var(--serif);font-weight:400;font-size:24px;color:var(--verde);line-height:1.2;margin-bottom:4px}
+.intro p{color:var(--cinza-4);font-size:13px}
+.resumo{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.unid-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.unid-hdr h3 small{display:block;font-weight:400;font-size:12px;color:var(--cinza-4)}
+.linha{display:grid;grid-template-columns:130px 1fr auto;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--cinza-1)}
+.linha:last-child{border-bottom:none}
+.linha .quando{font-weight:700;font-size:13px}
+.linha .quando small{display:block;font-weight:400;color:var(--cinza-4);font-size:12px}
+.linha .etapa{font-size:13px}
+.linha .prev{font-size:11.5px;color:var(--cinza-4);margin-top:2px}
+.passos{display:flex;gap:3px;margin-top:6px;max-width:220px}
+.passos i{flex:1;height:5px;border-radius:3px;background:var(--cinza-1)}
+.passos i.feito{background:var(--verde-mid)}
+.passos i.agora{background:var(--verde-logo);box-shadow:0 0 0 2px var(--verde-l)}
+.passos.fora i.agora{background:var(--alerta);box-shadow:0 0 0 2px var(--alerta-bg)}
+.linha .sit{text-align:right}
+@media (max-width:620px){
+  .linha{grid-template-columns:1fr auto;grid-template-areas:"quando sit" "etapa etapa"}
+  .linha .quando{grid-area:quando}.linha .sit{grid-area:sit}.linha .meio{grid-area:etapa}
+  .passos{max-width:none}
+}
+.legenda{font-size:12px;color:var(--cinza-4);line-height:1.6}
+.legenda ol{padding-left:18px;margin-top:6px}
+.legenda b{color:var(--texto-2)}
+</style>
+</head>
+<body>
+<div class="hdr">
+  <div class="hdr-logo">
+    <img src="logo.jpg" alt="COOPANEST-PE">
+    <div class="hdr-titulo">Acompanhamento SES<small>Faturamento por hospital</small></div>
+  </div>
+  <div class="hdr-right">
+    <div class="hdr-status"><div class="hdr-dot loading" id="hdr-dot"></div><span id="hdr-status-txt">Carregando…</span></div>
+    <button class="btn-hdr" onclick="carregar()">⟳ Atualizar</button>
+  </div>
+</div>
+
+<div class="main">
+  <div class="intro">
+    <h1>Em que pé está o faturamento SES</h1>
+    <p>Cada linha é o faturamento de um hospital em um mês trabalhado (competência). Mostramos a etapa atual, se ela está no prazo e, quando não está, com quem está parada.</p>
+    <div class="resumo" id="resumo"></div>
+  </div>
+
+  <div class="filtros" id="filtros"></div>
+  <div id="lista"><div class="vazio">Carregando…</div></div>
+
+  <div class="card"><div class="card-body legenda">
+    <b>Como funciona o fluxo</b> (prazos em dias corridos):
+    <ol>
+      <li><b>Entrega da documentação</b> pelos cooperados — até o 5º dia útil do mês seguinte</li>
+      <li><b>Envio do faturamento à SES</b> pela COOPANEST — até o dia 20 do mês seguinte</li>
+      <li><b>Análise da SES</b> — até 30 dias</li>
+      <li><b>Envio do recibo ao hospital</b> pela COOPANEST — até 2 dias</li>
+      <li><b>Atesto do hospital</b> (fiscal ou superintendente) — até 5 dias</li>
+      <li><b>Envio do recibo atestado à SES</b> pela COOPANEST — até 2 dias</li>
+      <li><b>Pagamento da SES</b> — até 30 dias</li>
+      <li><b>Repasse aos cooperados</b> — na folha seguinte (dia 10, 20 ou último dia do mês)</li>
+    </ol>
+    <p style="margin-top:8px">“Fora do prazo” indica quantos dias a etapa atual passou do prazo e quem é responsável por ela naquele momento — a COOPANEST, a SES ou o hospital.</p>
+  </div></div>
+</div>
+
+<script src="config.js"></script>
+<script src="comum.js"></script>
+<script>if (MODO_DEMO) document.write('<script src="demo.js"><\/script>');</script>
+<script>
+let DADOS = null, FILTRO = "", SIGLAS = [];
+const COM_QUEM = { SES: "com a SES", Hospital: "com o hospital", COOPANEST: "com a COOPANEST", Cooperados: "aguardando documentação" };
+
+async function carregar() {
+  setStatus("loading", "Carregando…");
+  try {
+    const r = await api({ action: "cooperados" });
+    if (!r.ok) throw new Error(r.erro || "falha");
+    DADOS = r; render();
+    const d = new Date(r.atualizado);
+    setStatus("", "Atualizado " + d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }));
+  } catch (e) {
+    setStatus("erro", "Sem conexão");
+    document.getElementById("lista").innerHTML = '<div class="card"><div class="vazio">Não foi possível carregar agora. Tente atualizar em instantes.</div></div>';
+  }
+}
+
+function pilula(l) {
+  if (l.situacao === "concluido") return '<span class="pill verde">✓ Repassado</span>';
+  if (l.situacao === "no_prazo") return '<span class="pill verde">No prazo</span>';
+  return `<span class="pill alerta">Fora do prazo · há ${l.dias} dia${l.dias === 1 ? "" : "s"} ${COM_QUEM[l.comQuem] || ""}</span>`;
+}
+function passos(l) {
+  let h = `<div class="passos${l.situacao === "fora_prazo" ? " fora" : ""}" title="Etapa ${Math.min(l.passo, 8)} de 8">`;
+  for (let i = 1; i <= 8; i++) h += `<i class="${i < l.passo ? "feito" : i === l.passo ? "agora" : ""}"></i>`;
+  return h + "</div>";
+}
+
+function render() {
+  const linhas = DADOS.linhas, nomes = Object.fromEntries(DADOS.unidades.map(u => [u.sigla, u.nome]));
+  const siglas = DADOS.unidades.map(u => u.sigla).filter(s => linhas.some(l => l.unidade === s));
+  const cont = s => linhas.filter(l => l.situacao === s).length;
+  document.getElementById("resumo").innerHTML =
+    `<span class="pill verde">${cont("no_prazo")} no prazo</span><span class="pill alerta">${cont("fora_prazo")} fora do prazo</span><span class="pill cinza">${cont("concluido")} repassados</span>`;
+  SIGLAS = ["", ...siglas];
+  document.getElementById("filtros").innerHTML = SIGLAS.map(
+    (s, i) => `<button class="filtro-btn${FILTRO === s ? " ativo" : ""}" onclick="FILTRO=SIGLAS[${i}];render()">${esc(s) || "Todos os hospitais"}</button>`).join("");
+
+  const html = siglas.filter(s => !FILTRO || s === FILTRO).map(s => {
+    const ls = linhas.filter(l => l.unidade === s).sort((a, b) => b.competencia.localeCompare(a.competencia) || a.tipo.localeCompare(b.tipo));
+    const fora = ls.filter(l => l.situacao === "fora_prazo").length;
+    return `<div class="card">
+      <div class="card-hdr unid-hdr"><h3>${esc(s)}<small>${esc(nomes[s] || "")}</small></h3>
+        ${fora ? `<span class="pill alerta">${fora} fora do prazo</span>` : '<span class="pill verde">Tudo no prazo</span>'}</div>
+      ${ls.map(l => `<div class="linha">
+        <div class="quando">${esc(fmtComp(l.competencia))}<small>${esc(fmtTipo(l.tipo))}</small></div>
+        <div class="meio"><div class="etapa">${esc(l.etapa)}</div>${passos(l)}</div>
+        <div class="sit">${pilula(l)}</div>
+      </div>`).join("")}
+    </div>`;
+  }).join("");
+  document.getElementById("lista").innerHTML = html || '<div class="card"><div class="vazio">Nenhum faturamento em acompanhamento.</div></div>';
+}
+
+mostrarFaixaDemo();
+carregar();
+</script>
+</body>
+</html>
