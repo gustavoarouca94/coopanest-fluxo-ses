@@ -202,8 +202,8 @@ tr.total td{font-weight:700;background:var(--verde-ll)}
   </section>
 
   <section data-sec="glosa" style="display:none">
-    <div class="barra"><div class="seg" id="gl-modo"></div><span class="muted" style="font-size:12px">Glosa inicial = valor enviado à SES − valor que a SES informa que vai pagar no relatório. Clique numa linha para ver os processos.</span></div>
-    <div class="card"><div class="overflow-x"><table><thead><tr><th id="gl-col">Competência</th><th class="num">Com relatório</th><th class="num">Enviado</th><th class="num">Liberado</th><th class="num">Glosa (R$)</th><th class="num">Glosa (%)</th><th class="num">Aguardando relatório</th></tr></thead>
+    <div class="barra"><div class="seg" id="gl-modo"></div><span class="muted" style="font-size:12px">Glosa inicial = valor apresentado à SES − valor aprovado pela SES no relatório no relatório. Clique numa linha para ver os processos.</span></div>
+    <div class="card"><div class="overflow-x"><table><thead><tr><th id="gl-col">Competência</th><th class="num">Com relatório</th><th class="num">Apresentado</th><th class="num">Aprovado</th><th class="num">Glosa (R$)</th><th class="num">Glosa (%)</th><th class="num">Aguardando relatório</th></tr></thead>
       <tbody id="tb-glosa"></tbody></table></div></div>
   </section>
 </div>
@@ -225,7 +225,7 @@ const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return
              del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
 let TOKEN = LS.get("ses_token");
 const CURTO = { 1: "Entrega docs", 2: "Envio à SES", 3: "Análise SES", 4: "Recibo → hospital", 5: "Atesto", 6: "Recibo → SES", 7: "Pagamento SES", 8: "Repasse" };
-const VALOR = { 2: ["valorInicial", "Valor enviado à SES"], 3: ["valorLiberado", "Valor liberado pela SES"], 7: ["valorPago", "Valor recebido da SES"] };
+const VALOR = { 2: ["valorInicial", "Valor apresentado à SES"], 3: ["valorLiberado", "Valor aprovado pela SES"], 7: ["valorPago", "Valor recebido da SES"] };
 const proc = x => typeof x === "number" ? D.processos[x] : D.processos.find(p => p.id === x);
 const nomeUnid = s => (D.unidades.find(u => u.sigla === s) || {}).nome || "";
 
@@ -354,7 +354,7 @@ function renderLinha() {
     res.innerHTML = `<b style="color:var(--texto)">${esc(SERVICO || "")} — ${esc(nomeUnid(SERVICO))}</b> · ` + contagem(ps);
     lista.innerHTML = [...new Set(ps.map(p => p.competencia))].map(c => `<div class="card unid-card"><div class="card-hdr"><h3>${esc(fmtComp(c, true))}</h3></div>
       ${ps.filter(p => p.competencia === c).map(p => {
-        const v = [p.valorInicial != null ? "enviado " + fmtBRL(p.valorInicial) : "", p.valorLiberado != null ? "liberado " + fmtBRL(p.valorLiberado) : "", p.valorPago != null ? "recebido " + fmtBRL(p.valorPago) : ""].filter(Boolean).join(" · ");
+        const v = [p.valorInicial != null ? "apresentado " + fmtBRL(p.valorInicial) : "", p.valorLiberado != null ? "aprovado " + fmtBRL(p.valorLiberado) : "", p.valorPago != null ? "recebido " + fmtBRL(p.valorPago) : ""].filter(Boolean).join(" · ");
         return linhaTempo(p, fmtTipo(p.tipo), v);
       }).join("")}</div>`).join("") || '<div class="card"><div class="vazio">Nenhum processo.</div></div>';
   }
@@ -489,7 +489,7 @@ function renderRegistro() {
   if (escolhido) {
     if (p) situ = p.resumo.etapaAtual ? `Etapa atual: <b>${p.resumo.etapaAtual}. ${esc(CURTO[p.resumo.etapaAtual])}</b> · ${pillProc(p)}` : "Processo concluído (repassado).";
     else if (cands.length > 1) situ = `Há ${cands.length} processos deste tipo nesta competência. Escolha qual: ` + cands.map((c, k) =>
-      `<button class="chip" style="margin:4px 4px 0 0" onclick="rgSet('id',candidatos()[${k}].id)">enviado ${esc(fmtBRL(c.valorInicial))}</button>`).join("");
+      `<button class="chip" style="margin:4px 4px 0 0" onclick="rgSet('id',candidatos()[${k}].id)">apresentado ${esc(fmtBRL(c.valorInicial))}</button>`).join("");
     else situ = "Processo <b>novo</b> — será criado ao finalizar.";
   }
   const bloco = (n, tit, conteudo) => `<div class="rg-bloco"><div class="rg-tit"><span class="n">${n}</span>${tit}</div>${conteudo}</div>`;
@@ -514,7 +514,7 @@ function renderRegistro() {
     <button class="btn btn-verde btn-lg" id="rg-finalizar" onclick="finalizarRegistro()" ${!escolhido || precisaEscolher ? "disabled" : ""}>Finalizar registro</button></div>`;
   calcValor();
 }
-// Caixa de valor: aparece logo abaixo da etapa quando ela tem valor (2 = enviado, 3 = liberado, 7 = recebido)
+// Caixa de valor: aparece logo abaixo da etapa quando ela tem valor (2 = apresentado, 3 = aprovado, 7 = recebido)
 function caixaValor(p) {
   const v = VALOR[RG.cod]; if (!v) return "";
   const pre = p ? (RG.cod === 7 ? (p.valorPago ?? p.valorLiberado) : p[v[0]]) : null;
@@ -529,12 +529,12 @@ function calcValor() {
     const p = RG.id ? proc(RG.id) : null, v = parseBR(document.getElementById("rg-valor").value);
     if (RG.cod === 3) {
       const env = p && p.valorInicial;
-      el.innerHTML = !env ? "Valor enviado à SES não registrado — a glosa será calculada quando houver." :
-        v == null ? `Enviado à SES: <b>${fmtBRL(env)}</b>. Digite quanto a SES informou que vai pagar.` :
-        `Enviado <b>${fmtBRL(env)}</b> → SES vai pagar <b>${fmtBRL(v)}</b> → glosa inicial <b class="${clsGl(pct(env, v))}">${fmtBRL(env - v)} (${fmtPct(pct(env, v))})</b>`;
+      el.innerHTML = !env ? "Valor apresentado à SES não registrado — a glosa será calculada quando houver." :
+        v == null ? `Apresentado à SES: <b>${fmtBRL(env)}</b>. Digite o valor aprovado no relatório da SES.` :
+        `Apresentado <b>${fmtBRL(env)}</b> → aprovado <b>${fmtBRL(v)}</b> → glosa inicial <b class="${clsGl(pct(env, v))}">${fmtBRL(env - v)} (${fmtPct(pct(env, v))})</b>`;
     } else if (RG.cod === 7) {
       const lib = p && p.valorLiberado;
-      el.innerHTML = lib != null && v != null && Math.abs(v - lib) > 0.009 ? `<span class="gl-media">Diferente do liberado no relatório (${fmtBRL(lib)}): ${fmtBRL(v - lib)}</span>` : lib != null ? `Liberado no relatório: ${fmtBRL(lib)}` : "";
+      el.innerHTML = lib != null && v != null && Math.abs(v - lib) > 0.009 ? `<span class="gl-media">Diferente do aprovado no relatório (${fmtBRL(lib)}): ${fmtBRL(v - lib)}</span>` : lib != null ? `Aprovado no relatório: ${fmtBRL(lib)}` : "";
     } else el.innerHTML = "";
   }
   renderResumo();
@@ -550,7 +550,7 @@ async function finalizarRegistro() {
   const val = id => document.getElementById(id)?.value?.trim() || "";
   if ((RG.cod === 2 || RG.cod === 3) && parseBR(val("rg-valor")) == null) {
     document.getElementById("rg-valor").focus();
-    return toast(RG.cod === 2 ? "Informe o valor enviado à SES." : "Informe o valor que a SES vai pagar (do relatório).", true);
+    return toast(RG.cod === 2 ? "Informe o valor apresentado à SES." : "Informe o valor aprovado no relatório da SES.", true);
   }
   const b = document.getElementById("rg-finalizar"); b.disabled = true; b.textContent = "Salvando…";
   try {
@@ -581,7 +581,7 @@ function abrirDetalhe(x) {
     e.status === "atrasada" ? `<span style="color:var(--erro)">${e.dias} dia${e.dias === 1 ? "" : "s"} fora do prazo</span>` : "",
     e.sei ? "SEI " + esc(e.sei) : "", e.valor != null ? fmtBRL(e.valor) : ""].filter(Boolean).join(" · ");
   document.getElementById("md-corpo").innerHTML = `<div class="modal-body">
-    <div class="valores"><div><span>Enviado à SES</span>${fmtBRL(p.valorInicial)}</div><div><span>Liberado</span>${fmtBRL(p.valorLiberado)}</div>
+    <div class="valores"><div><span>Apresentado</span>${fmtBRL(p.valorInicial)}</div><div><span>Aprovado</span>${fmtBRL(p.valorLiberado)}</div><div><span>Glosa</span>${p.valorInicial != null && p.valorLiberado != null ? fmtBRL(p.valorInicial - p.valorLiberado) : "—"}</div>
       <div><span>Recebido</span>${fmtBRL(p.valorPago)}</div><div><span>Recibo</span>${esc(p.recibo) || "—"}</div></div>
     <div style="margin-bottom:6px">${pillProc(p)}</div>
     ${p.etapas.map(e => `<div class="det-etapa"><div class="bola ${cls(e.status)}">${e.cod}</div>
